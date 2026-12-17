@@ -58,6 +58,16 @@ $result = [ordered]@{
     at = Get-Date -Format o
     systemDrive = $env:SystemDrive
     userTemp = $env:TEMP
+    os = Get-InventorySection 'OS version' {
+        Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, BuildNumber
+    }
+    tools = @(foreach ($name in 'python.exe','node.exe','git.exe') {
+        Get-InventorySection $name {
+            $cmd = Get-Command -Name $name -CommandType Application | Select-Object -First 1
+            $file = Get-Item -LiteralPath $cmd.Source
+            $file | Select-Object Name, FullName, @{N='FileVersion';E={$_.VersionInfo.FileVersion}}
+        }
+    })
     installed = Get-InventorySection 'OS' {
         (Get-CimInstance Win32_OperatingSystem).InstallDate | Get-Date -Format o
     }
@@ -66,7 +76,8 @@ $result = [ordered]@{
             Select-Object DeviceID, FileSystem, Size, FreeSpace
     })
     core = @(Get-InventorySection 'core services' {
-        Get-Service -Name EventLog,RpcSs,Schedule,Winmgmt | Select-Object Name, @{N='state';E={"$($_.Status)"}}
+        Get-Service -Name EventLog,RpcSs,Schedule,Winmgmt,BITS,wuauserv |
+            Select-Object Name, @{N='state';E={"$($_.Status)"}}, @{N='start';E={"$($_.StartType)"}}
     })
     lastAccessPolicy = Get-InventorySection 'last access policy' {
         $answer = & "$env:SystemRoot\System32\fsutil.exe" behavior query disablelastaccess

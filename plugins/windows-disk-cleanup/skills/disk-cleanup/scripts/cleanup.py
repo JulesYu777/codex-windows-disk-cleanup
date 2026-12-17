@@ -22,6 +22,16 @@ def save(dest, obj):
     return hashlib.sha256(raw).hexdigest()
 
 
+def impact(group):
+    if group in {"web-cache", "old-temp", "qq-temp", "qq-web-cache", "qq-covers", "qq-lyrics"}:
+        return "A", "Rebuildable cache or temporary data. Allow time to regenerate."
+    if group in {"driver-package", "program-or-installer", "download"}:
+        return "B", "Local download. Check parts, personal files and the original source."
+    if group in {"qq-app-cache", "qq-playback"}:
+        return "B", "Cached media or application data. May require downloading again."
+    return "B", "Historical or residual data. Deleted diagnostics may not be reproducible."
+
+
 def load(path, digest):
     inspect(path, file=True)
     raw = path.read_bytes()
@@ -69,7 +79,9 @@ def plan(args):
                     continue
                 item = fingerprint(p)
                 require(item["signature"] == signature(st), "changed while planning")
-                rows.append({"relative": str(p.relative_to(root)), "category": group, **item})
+                grade, effect = impact(group)
+                rows.append({"relative": str(p.relative_to(root)), "category": group,
+                             "grade": grade, "impact": effect, **item})
             except (ValueError, OSError) as exc:
                 issue(p, str(exc))
 
@@ -84,6 +96,9 @@ def plan(args):
                      f"SHA-256 (plan.json)  {digest}\n")
         for path in protected:
             review.write(f"Protected  {path}\n")
+        for group in sorted({row["category"] for row in rows}):
+            grade, effect = impact(group)
+            review.write(f"{grade}  {group}  {effect}\n")
         review.write("\nID\tCategory\tBytes\tRelative path (JSON string)\n")
         for row in rows:
             relative = json.dumps(row["relative"], ensure_ascii=False)
@@ -141,6 +156,9 @@ def execute(args):
     before = shutil.disk_usage(root).free
     abort = None
     start = timestamp()
+    save(out / "baseline.json", {"start": start, "free_before": before, "root": str(root),
+         "action": "purge" if purge else mode, "source_sha256": args.confirm,
+         "ids": [row["id"] for row in rows]})
     with (out / "actions.jsonl").open("x", encoding="utf-8") as log:
         for i, (p, item) in enumerate(zip(targets, rows)):
             result = {"id": item["id"], "relative": item["relative"], "bytes": item["bytes"]}
@@ -195,13 +213,22 @@ def execute(args):
                     "completed": timestamp()}
         summary["receipt_sha256"] = save(out / "receipt.json", verified)
     save(out / "summary.json", summary)
+    from recovery import report
+    report(out, summary, results)
     print(json.dumps(summary, ensure_ascii=False))
     return 2 if abort or any(r["status"] in {"skipped", "review"} for r in results) else 0
 
 
 def parser():
+    from recovery import reconcile
     cli = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     commands = cli.add_subparsers(dest="command", required=True)
+    check = commands.add_parser("reconcile", allow_abbrev=False, help="Inspect an interrupted run; never retry")
+    check.set_defaults(fn=reconcile)
+    check.add_argument("manifest")
+    check.add_argument("--confirm", required=True)
+    check.add_argument("--run", required=True)
+    check.add_argument("--out", required=True)
     for name, fn in (("audit", audit), ("plan", plan), ("apply", execute), ("purge", execute)):
         cmd = commands.add_parser(name, allow_abbrev=False)
         cmd.set_defaults(fn=fn)

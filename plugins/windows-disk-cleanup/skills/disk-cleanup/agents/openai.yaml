@@ -1,4 +1,4 @@
 interface:
   display_name: "Windows 磁盘清理"
-  short_description: "只读检查磁盘与程序使用线索，按核准清单清理，并核实回收站及实际空间变化"
+  short_description: "审计磁盘、按清单清理并复核中断记录，支持校验应用用户数据迁移和回退"
   default_prompt: "请使用 $disk-cleanup 只读检查本机磁盘，列出可清理项和需要保留的内容。"

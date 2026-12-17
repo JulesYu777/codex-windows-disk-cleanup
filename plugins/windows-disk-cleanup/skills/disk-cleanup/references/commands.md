@@ -55,3 +55,13 @@ python -X utf8 $tool purge $receipt --confirm $confirmedReceipt --ids 3 --out "$
 ```
 
 退出码 0 表示命令完成，审计仍应查看覆盖盲区。1 或 2 表示输入不合法、拒绝执行或存在跳过及待复查项。检查 `actions.jsonl` 和 `summary.json`。每项独立操作，中断不会回滚已执行项。停止后先对照已记录项目与实际文件，不要重放整批。复跑原来的 `inventory.ps1` 参数写入 `after.json` 并对照关键服务状态、原路径、保留项和各盘容量。
+
+## 断点复核
+
+版本 1.1 开始，`apply` 和 `purge` 会在首次操作前保存 `baseline.json`，包括审核摘要、选中的 ID 和可用容量。使用相同的计划或回执、审核时保存的摘要和本轮操作目录执行以下命令。输出必须是新目录。
+
+```powershell
+python -X utf8 $tool reconcile $plan --confirm $approved --run "$work\result" --out "$work\recheck"
+```
+
+查看 `reconciled.jsonl`、`summary.json` 和 `report.md`。日志与现状均能证明完成时才标记成功。缺少执行记录且文件仍与原清单一致的项目为 `pending`。原件变化、结果不明或缺少成功日志时原路径已消失的项目为 `review`。残缺的末行单独标注。复核不执行删除，不会为缺失的回执补造授权。保留已经完成的结果，只有重新核实后才能继续处理仍获授权的未完成项。
