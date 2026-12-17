@@ -1,0 +1,27 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "windows-disk-cleanup",
+  "version": "1.0.0",
+  "description": "Audit Windows disk use and review file-by-file cleanup plans. 支持多盘审计、软件残留核查和回收站逐项复查。",
+  "author": {
+    "name": "JulesYu777"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/JulesYu777/codex-windows-disk-cleanup",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Windows 磁盘清理",
+        "shortDescription": "先看明细，按清单清理，复查磁盘和回收站。",
+        "longDescription": "检查 Windows 磁盘占用、程序与闲置线索，保护个人资料和音源。可按核准清单清理缓存、诊断文件和下载，复核每项结果。",
+        "developerName": "JulesYu777",
+        "category": "Productivity",
+        "defaultPrompt": [
+          "只读检查 Windows 各盘，按类别列出可以释放的空间。",
+          "查找两年前的下载，保护音源库和插件预设，先给我清单。",
+          "核查应用卸载后剩余的文件和服务，先不删除。"
+        ]
+      }
+    }
+  }
+}

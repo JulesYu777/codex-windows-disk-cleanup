@@ -1,0 +1,20 @@
+{
+  "name": "jules-disk-tools",
+  "interface": {
+    "displayName": "Jules Disk Tools"
+  },
+  "plugins": [
+    {
+      "name": "windows-disk-cleanup",
+      "source": {
+        "source": "local",
+        "path": "./plugins/windows-disk-cleanup"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}
